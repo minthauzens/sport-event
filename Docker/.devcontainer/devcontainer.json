@@ -1,0 +1,25 @@
+{
+  "name": "Spring Boot Dev",
+  "dockerComposeFile": [
+    "../docker-compose.yml"
+  ],
+  "service": "app",
+  "workspaceFolder": "/app",
+  "remoteUser": "root",
+  "forwardPorts": [8080, 5432],
+  "settings": {
+    "java.home": "/opt/java/openjdk",
+    "terminal.integrated.defaultProfile.linux": "bash"
+  },
+  "mounts": [
+    "source=${localWorkspaceFolder}/../App,target=/app,type=bind"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}
