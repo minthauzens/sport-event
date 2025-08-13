@@ -17,7 +17,7 @@ build:
 
 # Run tests
 test:
-	docker-compose exec $(APP_CONTAINER) mvn test
+	docker-compose exec $(APP_CONTAINER) mvn clean test
 
 # Shell into the java container
 shell:
@@ -26,7 +26,3 @@ shell:
 # View logs
 logs:
 	docker-compose logs -f $(APP_CONTAINER)
-
-
-db-connect:
-	docker-compose exec $(DB_CONTAINER) psql -U $(DB_USER) -d $(DB_NAME)
