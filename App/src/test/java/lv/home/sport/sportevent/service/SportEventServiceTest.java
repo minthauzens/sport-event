@@ -38,6 +38,8 @@ class SportEventServiceTest {
 
     @Mock
     private SportEventStatusTransitionValidator statusChangeValidator;
+    @Mock
+    private SportEventSubscriptionService subscriptionService;
 
     private SportEventService service;
 
@@ -46,7 +48,7 @@ class SportEventServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SportEventService(repository, statusChangeValidator);
+        service = new SportEventService(repository, statusChangeValidator, subscriptionService);
 
         testEvent = new SportEvent();
         testEvent.setId(1L);
@@ -287,5 +289,69 @@ class SportEventServiceTest {
                 event.getSport().equals(testRequest.sport()) &&
                 event.getStatus().equals(testRequest.status()) &&
                 event.getStartTime().equals(testRequest.startTime())));
+    }
+
+    @Test
+    void saveSportEvent_ShouldNotifySubscribers() {
+        SportEvent savedEvent = new SportEvent();
+        savedEvent.setId(1L);
+        savedEvent.setName(testRequest.name());
+
+        when(repository.save(any(SportEvent.class))).thenReturn(savedEvent);
+
+        SportEvent result = service.saveSportEvent(testRequest);
+
+        verify(subscriptionService).notifyEventCreated(savedEvent);
+        assertNotNull(result);
+    }
+
+    @Test
+    void updateSportEvent_WithExistingEvent_ShouldNotifySubscribers() {
+        Long eventId = 1L;
+        when(repository.findById(eventId)).thenReturn(Optional.of(testEvent));
+        doNothing().when(statusChangeValidator).validate(testEvent, testRequest.status());
+        when(repository.save(testEvent)).thenReturn(testEvent);
+
+        SportEvent result = service.updateSportEvent(testRequest, eventId);
+
+        verify(subscriptionService).notifyEventUpdated(testEvent);
+        assertNotNull(result);
+    }
+
+    @Test
+    void changeStatus_ShouldNotifySubscribers() {
+        Long eventId = 1L;
+        SportEventStatus newStatus = SportEventStatus.ACTIVE;
+
+        when(repository.findById(eventId)).thenReturn(Optional.of(testEvent));
+        doNothing().when(statusChangeValidator).validate(testEvent, newStatus);
+        when(repository.save(testEvent)).thenReturn(testEvent);
+
+        SportEvent result = service.changeStatus(eventId, newStatus);
+
+        verify(subscriptionService).notifyEventUpdated(testEvent);
+        assertNotNull(result);
+    }
+
+    @Test
+    void deleteSportEvent_WithExistingEvent_ShouldNotifySubscribers() {
+        Long eventId = 1L;
+        when(repository.findById(eventId)).thenReturn(Optional.of(testEvent));
+
+        service.deleteSportEvent(eventId);
+
+        verify(subscriptionService).notifyEventDeleted(testEvent);
+        verify(repository).deleteById(eventId);
+    }
+
+    @Test
+    void deleteSportEvent_WithNonExistingEvent_ShouldNotNotifySubscribers() {
+        Long eventId = 999L;
+        when(repository.findById(eventId)).thenReturn(Optional.empty());
+
+        service.deleteSportEvent(eventId);
+
+        verify(subscriptionService, never()).notifyEventDeleted(any());
+        verify(repository).deleteById(eventId);
     }
 }

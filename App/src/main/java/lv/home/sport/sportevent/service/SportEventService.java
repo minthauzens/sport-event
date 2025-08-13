@@ -18,11 +18,14 @@ public class SportEventService {
 
     private SportEventRepository repository;
     private SportEventStatusTransitionValidator statusChangeValidator;
+    private final SportEventSubscriptionService subscriptionService;
 
     public SportEventService(SportEventRepository repository,
-            SportEventStatusTransitionValidator statusChangeValidator) {
+            SportEventStatusTransitionValidator statusChangeValidator,
+            SportEventSubscriptionService subscriptionService) {
         this.repository = repository;
         this.statusChangeValidator = statusChangeValidator;
+        this.subscriptionService = subscriptionService;
     }
 
     public List<SportEvent> getAllSportEvents() {
@@ -35,7 +38,11 @@ public class SportEventService {
 
     public SportEvent saveSportEvent(CreateOrUpdateSportEventRequest request) {
         SportEvent event = mapToEntity(request);
-        return this.repository.save(event);
+        SportEvent savedEvent = this.repository.save(event);
+
+        subscriptionService.notifyEventCreated(savedEvent);
+
+        return savedEvent;
     }
 
     public SportEvent updateSportEvent(CreateOrUpdateSportEventRequest request, Long id) {
@@ -43,12 +50,19 @@ public class SportEventService {
                 .map(event -> {
                     statusChangeValidator.validate(event, request.status());
                     updateEntity(event, request);
-                    return this.repository.save(event);
+                    SportEvent updatedEvent = this.repository.save(event);
+
+                    subscriptionService.notifyEventUpdated(updatedEvent);
+
+                    return updatedEvent;
                 })
                 .orElseGet(() -> this.saveSportEvent(request));
     }
 
     public void deleteSportEvent(Long id) {
+        this.getSportEvent(id).ifPresent((event) -> {
+            subscriptionService.notifyEventDeleted(event);
+        });
         this.repository.deleteById(id);
     }
 
@@ -64,7 +78,11 @@ public class SportEventService {
         SportEvent event = this.getSportEvent(id).orElseThrow(() -> new SportEventNotFoundException());
         statusChangeValidator.validate(event, newStatus);
         event.setStatus(newStatus);
-        return this.repository.save(event);
+        SportEvent updatedEvent = this.repository.save(event);
+
+        subscriptionService.notifyEventUpdated(updatedEvent);
+
+        return updatedEvent;
     }
 
     private SportEvent mapToEntity(CreateOrUpdateSportEventRequest request) {

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import jakarta.validation.Valid;
 import lv.home.sport.sportevent.exception.SportEventNotFoundException;
@@ -23,15 +24,18 @@ import lv.home.sport.sportevent.model.dto.SportEventDTO;
 import lv.home.sport.sportevent.model.entity.SportEvent;
 import lv.home.sport.sportevent.model.enums.SportEventStatus;
 import lv.home.sport.sportevent.service.SportEventService;
+import lv.home.sport.sportevent.service.SportEventSubscriptionService;
 
 @RestController
-@RequestMapping("/sport-event")
+@RequestMapping("/sport-events")
 public class SportEventController {
 
     private SportEventService service;
+    private SportEventSubscriptionService subscriptionService;
 
-    public SportEventController(SportEventService service) {
+    public SportEventController(SportEventService service, SportEventSubscriptionService subscriptionService) {
         this.service = service;
+        this.subscriptionService = subscriptionService;
     }
 
     @GetMapping("/")
@@ -73,5 +77,12 @@ public class SportEventController {
     public ResponseEntity<?> deleteSportEvent(@PathVariable Long id) {
         this.service.deleteSportEvent(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/subscribe")
+    public SseEmitter subscribe(
+            @RequestParam(required = false) List<String> sports,
+            @RequestParam(required = false) List<SportEventStatus> statuses) {
+        return subscriptionService.subscribe(sports, statuses);
     }
 }

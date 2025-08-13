@@ -1,13 +1,12 @@
 package lv.home.sport.sportevent.controller;
 
-import static org.hamcrest.Matchers.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.junit.jupiter.api.Assertions.*;
-
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +16,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -66,7 +72,7 @@ class SportEventControllerIntegrationTest {
 
     @Test
     void getAllSportEvents_ShouldReturnAllEvents() throws Exception {
-        mockMvc.perform(get("/sport-event/"))
+        mockMvc.perform(get("/sport-events/"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -85,7 +91,7 @@ class SportEventControllerIntegrationTest {
         basketballEvent.setStartTime(LocalDateTime.now().plusHours(1));
         repository.save(basketballEvent);
 
-        mockMvc.perform(get("/sport-event/")
+        mockMvc.perform(get("/sport-events/")
                 .param("sports", "Football"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -94,7 +100,7 @@ class SportEventControllerIntegrationTest {
 
     @Test
     void getAllSportEvents_WithStatusFilter_ShouldReturnFilteredEvents() throws Exception {
-        mockMvc.perform(get("/sport-event/")
+        mockMvc.perform(get("/sport-events/")
                 .param("statuses", "INACTIVE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -103,7 +109,7 @@ class SportEventControllerIntegrationTest {
 
     @Test
     void getSportEventById_WithValidId_ShouldReturnEvent() throws Exception {
-        mockMvc.perform(get("/sport-event/{id}", testEvent.getId()))
+        mockMvc.perform(get("/sport-events/{id}", testEvent.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id", is(testEvent.getId().intValue())))
@@ -114,7 +120,7 @@ class SportEventControllerIntegrationTest {
 
     @Test
     void getSportEventById_WithInvalidId_ShouldReturn404() throws Exception {
-        mockMvc.perform(get("/sport-event/{id}", 999L))
+        mockMvc.perform(get("/sport-events/{id}", 999L))
                 .andExpect(status().isNotFound());
     }
 
@@ -122,7 +128,7 @@ class SportEventControllerIntegrationTest {
     void createSportEvent_WithValidRequest_ShouldCreateEvent() throws Exception {
         String requestJson = objectMapper.writeValueAsString(createRequest);
 
-        mockMvc.perform(post("/sport-event/")
+        mockMvc.perform(post("/sport-events/")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isCreated())
@@ -145,7 +151,7 @@ class SportEventControllerIntegrationTest {
 
         String requestJson = objectMapper.writeValueAsString(invalidRequest);
 
-        mockMvc.perform(post("/sport-event/")
+        mockMvc.perform(post("/sport-events/")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isBadRequest());
@@ -161,7 +167,7 @@ class SportEventControllerIntegrationTest {
 
         String requestJson = objectMapper.writeValueAsString(updateRequest);
 
-        mockMvc.perform(put("/sport-event/{id}", testEvent.getId())
+        mockMvc.perform(put("/sport-events/{id}", testEvent.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isOk())
@@ -178,7 +184,7 @@ class SportEventControllerIntegrationTest {
         ChangeStatusRequest statusRequest = new ChangeStatusRequest(SportEventStatus.ACTIVE);
         String requestJson = objectMapper.writeValueAsString(statusRequest);
 
-        mockMvc.perform(put("/sport-event/{id}/status", testEvent.getId())
+        mockMvc.perform(put("/sport-events/{id}/status", testEvent.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isOk())
@@ -196,7 +202,7 @@ class SportEventControllerIntegrationTest {
         ChangeStatusRequest statusRequest = new ChangeStatusRequest(SportEventStatus.ACTIVE);
         String requestJson = objectMapper.writeValueAsString(statusRequest);
 
-        mockMvc.perform(put("/sport-event/{id}/status", testEvent.getId())
+        mockMvc.perform(put("/sport-events/{id}/status", testEvent.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isConflict());
@@ -210,7 +216,7 @@ class SportEventControllerIntegrationTest {
         ChangeStatusRequest statusRequest = new ChangeStatusRequest(SportEventStatus.ACTIVE);
         String requestJson = objectMapper.writeValueAsString(statusRequest);
 
-        mockMvc.perform(put("/sport-event/{id}/status", testEvent.getId())
+        mockMvc.perform(put("/sport-events/{id}/status", testEvent.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isConflict());
@@ -221,7 +227,7 @@ class SportEventControllerIntegrationTest {
         ChangeStatusRequest statusRequest = new ChangeStatusRequest(SportEventStatus.ACTIVE);
         String requestJson = objectMapper.writeValueAsString(statusRequest);
 
-        mockMvc.perform(put("/sport-event/{id}/status", 999L)
+        mockMvc.perform(put("/sport-events/{id}/status", 999L)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isNotFound());
@@ -229,7 +235,7 @@ class SportEventControllerIntegrationTest {
 
     @Test
     void deleteSportEvent_WithValidId_ShouldDeleteEvent() throws Exception {
-        mockMvc.perform(delete("/sport-event/{id}", testEvent.getId()))
+        mockMvc.perform(delete("/sport-events/{id}", testEvent.getId()))
                 .andExpect(status().isNoContent());
 
         assertTrue(repository.findById(testEvent.getId()).isEmpty());
@@ -237,7 +243,7 @@ class SportEventControllerIntegrationTest {
 
     @Test
     void deleteSportEvent_WithInvalidId_ShouldReturn204() throws Exception {
-        mockMvc.perform(delete("/sport-event/{id}", 999L))
+        mockMvc.perform(delete("/sport-events/{id}", 999L))
                 .andExpect(status().isNoContent());
     }
 
@@ -257,17 +263,17 @@ class SportEventControllerIntegrationTest {
         inactiveBasketball.setStartTime(LocalDateTime.now().plusHours(3));
         repository.save(inactiveBasketball);
 
-        mockMvc.perform(get("/sport-event/")
+        mockMvc.perform(get("/sport-events/")
                 .param("sports", "Football"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)));
 
-        mockMvc.perform(get("/sport-event/")
+        mockMvc.perform(get("/sport-events/")
                 .param("sports", "Basketball"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mockMvc.perform(get("/sport-event/")
+        mockMvc.perform(get("/sport-events/")
                 .param("sports", "Football")
                 .param("statuses", "ACTIVE"))
                 .andExpect(status().isOk())
@@ -280,7 +286,7 @@ class SportEventControllerIntegrationTest {
     void createSportEvent_WithMissingRequiredFields_ShouldReturn400() throws Exception {
         String invalidJson = "{}";
 
-        mockMvc.perform(post("/sport-event/")
+        mockMvc.perform(post("/sport-events/")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
                 .andExpect(status().isBadRequest());
@@ -299,9 +305,67 @@ class SportEventControllerIntegrationTest {
 
         String requestJson = objectMapper.writeValueAsString(updateRequest);
 
-        mockMvc.perform(put("/sport-event/{id}", testEvent.getId())
+        mockMvc.perform(put("/sport-events/{id}", testEvent.getId())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void subscribe_ShouldReturnSseEmitterResponse() throws Exception {
+        mockMvc.perform(get("/sport-events/subscribe"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void subscribe_WithFilters_ShouldAcceptParameters() throws Exception {
+        mockMvc.perform(get("/sport-events/subscribe")
+                .param("sports", "Football", "Basketball")
+                .param("statuses", "ACTIVE", "INACTIVE"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void createEvent_ShouldWork_WithSubscriptionServiceEnabled() throws Exception {
+        String requestJson = objectMapper.writeValueAsString(createRequest);
+
+        mockMvc.perform(post("/sport-events/")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+                .andExpect(status().isCreated());
+
+        // Verify event was created
+        List<SportEvent> events = repository.findAll();
+        assertEquals(2, events.size()); // testEvent from setup + new event
+    }
+
+    @Test
+    void updateEvent_ShouldWork_WithSubscriptionServiceEnabled() throws Exception {
+        CreateOrUpdateSportEventRequest updateRequest = new CreateOrUpdateSportEventRequest(
+                "Updated Event",
+                "Tennis",
+                SportEventStatus.INACTIVE,
+                LocalDateTime.now().plusDays(2));
+
+        String requestJson = objectMapper.writeValueAsString(updateRequest);
+
+        mockMvc.perform(put("/sport-events/{id}", testEvent.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
+                .andExpect(status().isOk());
+
+        // Verify event was updated
+        SportEvent updatedEvent = repository.findById(testEvent.getId()).orElseThrow();
+        assertEquals("Updated Event", updatedEvent.getName());
+    }
+
+    @Test
+    void deleteEvent_ShouldWork_WithSubscriptionServiceEnabled() throws Exception {
+        Long eventId = testEvent.getId();
+
+        mockMvc.perform(delete("/sport-events/{id}", eventId))
+                .andExpect(status().isNoContent());
+
+        assertTrue(repository.findById(eventId).isEmpty());
     }
 }
