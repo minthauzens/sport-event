@@ -81,6 +81,7 @@ class SportEventSubscriptionIntegrationTest {
                 SportEventStatus.INACTIVE,
                 LocalDateTime.now().plusHours(1));
 
+                #  asdasdasd asd 
         mockMvc.perform(post("/sport-events/")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
